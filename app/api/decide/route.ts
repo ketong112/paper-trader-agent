@@ -9,10 +9,68 @@ import { parseMandate } from "@/lib/agent/mandate";
 import { decideAll, type EnginePosition } from "@/lib/agent/engine";
 import {
   appendDecisions,
+  batchHash,
+  exportBatch,
   getLastLoggedPrices,
+  readLogFile,
   todayWib,
 } from "@/lib/agent/log";
 import { FEED_SYMBOLS, normalizeSymbol } from "@/lib/data/nav-feeds";
+
+/**
+ * GET /api/decide[?date=YYYY-MM-DD]
+ *
+ * Returns the stored decision log — every decision the agent has made,
+ * newest first — plus today's batch hash (ready for onchain anchoring).
+ * Used by components/DecisionLog.tsx to show the real journal instead of
+ * the labelled examples. An empty log is a normal state (no decisions
+ * yet), not an error: it returns an empty array + a clear message, never
+ * a 500. `?date=` narrows the response to a single day's batch.
+ */
+export async function GET(req: Request) {
+  const dateParam = new URL(req.url).searchParams.get("date");
+  const log = await readLogFile();
+  const dates = Object.keys(log.batches).sort().reverse();
+
+  if (dateParam) {
+    const batch = log.batches[dateParam] ?? null;
+    if (!batch) {
+      return NextResponse.json({
+        date: dateParam,
+        decisions: [],
+        count: 0,
+        batchHash: null,
+        message: `Belum ada keputusan tercatat pada ${dateParam}.`,
+      });
+    }
+    return NextResponse.json({
+      date: dateParam,
+      decisions: [...batch.decisions].reverse(),
+      count: batch.decisions.length,
+      batchHash: batchHash(batch),
+      mandate: batch.mandate,
+    });
+  }
+
+  const today = todayWib();
+  const todayBatch = await exportBatch(today);
+  const decisions = dates
+    .flatMap((d) => log.batches[d].decisions)
+    .reverse();
+  return NextResponse.json({
+    date: today,
+    decisions,
+    totalDecisions: decisions.length,
+    decisionsToday: todayBatch ? todayBatch.decisions.length : 0,
+    batchHash: todayBatch ? batchHash(todayBatch) : null,
+    dates,
+    file: "data/decisions.json",
+    message:
+      decisions.length === 0
+        ? "Belum ada keputusan tercatat. Kirim mandat lewat POST /api/decide — keputusan pertama agen akan tercatat di sini."
+        : undefined,
+  });
+}
 
 /**
  * POST /api/decide
