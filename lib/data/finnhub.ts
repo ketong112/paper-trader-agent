@@ -28,7 +28,7 @@ export async function getFinnhubQuote(
       available: false,
       price: null,
       reason:
-        "Finnhub API key belum dikonfigurasi (FINNHUB_API_KEY kosong). Quote cadangan Finnhub tidak tersedia.",
+        "Finnhub API key is not configured (FINNHUB_API_KEY is empty). The Finnhub backup quote is unavailable.",
       source: FINNHUB_SOURCE,
     };
   }
@@ -59,7 +59,7 @@ export async function getFinnhubQuote(
       return {
         available: false,
         price: null,
-        reason: `Finnhub tidak mengembalikan harga untuk ${underlyingSymbol}.`,
+        reason: `Finnhub did not return a price for ${underlyingSymbol}.`,
         source: FINNHUB_SOURCE,
       };
     }
@@ -68,7 +68,7 @@ export async function getFinnhubQuote(
     return {
       available: false,
       price: null,
-      reason: `Finnhub quote gagal: ${e instanceof Error ? e.message : String(e)}`,
+      reason: `Finnhub quote failed: ${e instanceof Error ? e.message : String(e)}`,
       source: FINNHUB_SOURCE,
     };
   }

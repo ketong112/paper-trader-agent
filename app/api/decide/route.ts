@@ -40,7 +40,7 @@ export async function GET(req: Request) {
         decisions: [],
         count: 0,
         batchHash: null,
-        message: `Belum ada keputusan tercatat pada ${dateParam}.`,
+        message: `No decisions recorded on ${dateParam}.`,
       });
     }
     return NextResponse.json({
@@ -67,7 +67,7 @@ export async function GET(req: Request) {
     file: "data/decisions.json",
     message:
       decisions.length === 0
-        ? "Belum ada keputusan tercatat. Kirim mandat lewat POST /api/decide — keputusan pertama agen akan tercatat di sini."
+        ? "No decisions recorded yet. Send a mandate via POST /api/decide — the agent's first decision will be recorded here."
         : undefined,
   });
 }
@@ -94,7 +94,7 @@ export async function POST(req: Request) {
     body = await req.json();
   } catch {
     return NextResponse.json(
-      { error: "Body harus JSON yang valid: { \"mandate\": \"...\", \"symbols\": [...]? }" },
+      { error: "Body must be valid JSON: { \"mandate\": \"...\", \"symbols\": [...]? }" },
       { status: 400 },
     );
   }
@@ -102,10 +102,10 @@ export async function POST(req: Request) {
   if (typeof mandateRaw !== "string" || mandateRaw.trim().length === 0) {
     return NextResponse.json(
       {
-        error: "Field \"mandate\" (string, tidak kosong) wajib diisi.",
+        error: "Field \"mandate\" (non-empty string) is required.",
         example: {
           mandate:
-            "konservatif, maks 20% per posisi, hanya mega-cap tech",
+            "conservative, max 20% per position, only mega-cap tech",
           symbols: ["NVDAc", "AAPLc"],
         },
       },
@@ -130,7 +130,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          "Tidak ada simbol yang bisa diputuskan: semua simbol dikecualikan oleh aturan larangan di mandat.",
+          "No symbols left to decide: every symbol is excluded by the ban rules in the mandate.",
         mandate: parsed,
       },
       { status: 400 },
@@ -156,13 +156,13 @@ export async function POST(req: Request) {
         alpaca: {
           available: false,
           price: null,
-          reason: "tidak dicoba — quote gagal",
+          reason: "not attempted — quote failed",
           source: "Alpaca paper",
         },
         finnhub: {
           available: false,
           price: null,
-          reason: "tidak dicoba — quote gagal",
+          reason: "not attempted — quote failed",
           source: "Finnhub",
         },
         sources: [],
@@ -181,7 +181,7 @@ export async function POST(req: Request) {
   let positions: EnginePosition[] = [];
   let portfolioValueUsd: number | null = null;
   let positionsNote = alpaca.available
-    ? "Posisi dibaca dari Alpaca paper."
+    ? "Positions read from Alpaca paper."
     : alpaca.reason;
   if (alpaca.available) {
     const [posRes, accRes] = await Promise.all([
@@ -232,7 +232,7 @@ export async function POST(req: Request) {
     symbolsRequested: symbols,
     supportedSymbols: [...FEED_SYMBOLS],
     disclaimer:
-      "Paper trading — uang virtual. Bukan nasihat investasi. Keputusan dicatat di decision-log dan hash batch-nya siap di-anchor ke Base Sepolia.",
+      "Paper trading — virtual money. Not investment advice. Decisions are recorded in the decision log and the batch hash is ready to anchor to Base Sepolia.",
     timestamp: new Date().toISOString(),
   });
 }

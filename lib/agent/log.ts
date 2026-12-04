@@ -22,7 +22,7 @@ export const AGENT_NAME = "Paper Trader Agent";
 export const LOG_VERSION = 1;
 export const ANCHOR_CHAIN = "Base Sepolia (anchor target)";
 export const DISCLAIMER =
-  "Paper trading — uang virtual. Bukan nasihat investasi. Harga mark-to-market dari Chainlink NAV (mainnet) + Alpaca.";
+  "Paper trading — virtual money. Not investment advice. Mark-to-market prices from Chainlink NAV (mainnet) + Alpaca.";
 
 export const LOG_FILE = path.join(process.cwd(), "data", "decisions.json");
 

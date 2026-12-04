@@ -4,23 +4,23 @@ import { useState } from "react";
 import { formatUsd, KNOWN_TICKERS, type Quote } from "./types";
 
 /**
- * ResearchMode — mode riset (mode B dari study).
+ * ResearchMode — research mode (mode B from the study).
  *
- * The user asks a natural-language question ("NVDA lagi overvalued nggak?").
+ * The user asks a natural-language question ("Is NVDA overvalued right now?").
  * We detect a ticker in the question, fetch its data from `/api/quote` (plus
  * token info from the Tokenized Stocks API via the same route when the
  * backend provides it), and render a sourced research brief.
  *
  * HARD RULE: never invent numbers. Any field the API does not return is
- * rendered as "data tidak tersedia". Valuation judgement is phrased as
- * "tidak bisa dinilai dari data ini" when the underlying data is missing —
+ * rendered as "data not available". Valuation judgement is phrased as
+ * "cannot be judged from this data" when the underlying data is missing —
  * a price alone cannot say whether a stock is overvalued.
  */
 
 const EXAMPLE_QUESTIONS = [
-  "NVDA lagi overvalued nggak?",
-  "AAPL aman buat dipegang jangka panjang?",
-  "TSLA lagi naik atau turun hari ini?",
+  "Is NVDA overvalued right now?",
+  "Is AAPL safe to hold long-term?",
+  "Is TSLA up or down today?",
 ] as const;
 
 function detectTicker(question: string): string | null {
@@ -52,7 +52,7 @@ export default function ResearchMode() {
 
     if (!ticker) {
       setError(
-        "Tidak ada kode saham yang dikenali di pertanyaanmu. Sebutkan kode sahamnya, misalnya NVDA, AAPL, TSLA, atau MSFT.",
+        "No stock ticker was recognised in your question. Mention the ticker, for example NVDA, AAPL, TSLA, or MSFT.",
       );
       setBusy(false);
       return;
@@ -71,10 +71,10 @@ export default function ResearchMode() {
         const msg =
           data && typeof data === "object" && "error" in data && typeof (data as { error: unknown }).error === "string"
             ? (data as { error: string }).error
-            : `Server menjawab ${res.status} ${res.statusText}`;
+            : `Server responded ${res.status} ${res.statusText}`;
         throw new Error(msg);
       }
-      if (!data || typeof data !== "object") throw new Error("Respons quote kosong atau tidak bisa dibaca.");
+      if (!data || typeof data !== "object") throw new Error("Empty quote response or unreadable.");
       const d = data as Record<string, unknown>;
       // CombinedQuote shape from /api/quote: { symbol, underlying,
       // tokenAddress, price, primarySource, nav: { price, source,
@@ -113,9 +113,9 @@ export default function ResearchMode() {
         raw: data,
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Gagal mengambil data.";
+      const message = err instanceof Error ? err.message : "Failed to fetch data.";
       setError(
-        `Data ${ticker} tidak bisa diambil: ${message} Coba lagi beberapa saat lagi, atau tanyakan saham lain.`,
+        `Data for ${ticker} could not be fetched: ${message} Try again in a few moments, or ask about another stock.`,
       );
     } finally {
       setBusy(false);
@@ -131,17 +131,17 @@ export default function ResearchMode() {
     >
       <div>
         <h2 id="research-heading" className="text-xl font-semibold">
-          Mode riset
+          Research mode
         </h2>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Tanya apa saja tentang saham ter-tokenisasi dengan bahasa sehari-hari. Agen menjawab dengan brief riset
-          bersumber dari data harga dan Tokenized Stocks API — tanpa angka karangan.
+          Ask anything about tokenized stocks in everyday language. The agent answers with a sourced research brief
+          from price data and the Tokenized Stocks API — no invented numbers.
         </p>
       </div>
 
       <form onSubmit={handleAsk} className="flex flex-col gap-3">
         <label htmlFor="research-input" className="sr-only">
-          Pertanyaan riset
+          Research question
         </label>
         <input
           id="research-input"
@@ -149,11 +149,11 @@ export default function ResearchMode() {
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           disabled={busy}
-          placeholder="Contoh: NVDA lagi overvalued nggak?"
+          placeholder="Example: Is NVDA overvalued right now?"
           className="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2.5 text-sm outline-none placeholder:text-zinc-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 disabled:opacity-60 dark:border-zinc-700"
         />
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Coba tanya:</span>
+          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Try asking:</span>
           {EXAMPLE_QUESTIONS.map((ex) => (
             <button
               key={ex}
@@ -171,13 +171,13 @@ export default function ResearchMode() {
           disabled={busy || question.trim().length === 0}
           className="w-full rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-500 sm:w-fit dark:disabled:bg-zinc-800"
         >
-          {busy ? "Mencari data…" : "Tanya agen"}
+          {busy ? "Searching for data…" : "Ask the agent"}
         </button>
       </form>
 
       {busy && (
         <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
-          Mengambil harga dan info token…
+          Fetching prices and token info…
         </p>
       )}
 
@@ -190,36 +190,36 @@ export default function ResearchMode() {
       {quote && (
         <article className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50/50 px-4 py-3 dark:border-blue-900 dark:bg-blue-950/30">
           <h3 className="text-sm font-semibold">
-            Brief riset: {quote.symbol}
+            Research brief: {quote.symbol}
             {askedTicker ? ` — “${askedQuestion}”` : ""}
           </h3>
 
           <dl className="flex flex-col gap-2 text-sm">
             <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-              <dt className="shrink-0 font-medium text-zinc-500 sm:w-44 dark:text-zinc-400">Harga saham</dt>
+              <dt className="shrink-0 font-medium text-zinc-500 sm:w-44 dark:text-zinc-400">Stock price</dt>
               <dd>
                 {quote.price !== null && quote.price !== undefined
                   ? formatUsd(quote.price)
-                  : "data tidak tersedia"}
+                  : "data not available"}
                 {quote.source ? ` · sumber: ${quote.source}` : ""}
               </dd>
             </div>
             <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
               <dt className="shrink-0 font-medium text-zinc-500 sm:w-44 dark:text-zinc-400">
-                Harga NAV token (Chainlink)
+                Token NAV price (Chainlink)
               </dt>
               <dd>
                 {quote.navPrice !== null && quote.navPrice !== undefined
                   ? formatUsd(quote.navPrice)
-                  : "data tidak tersedia"}
+                  : "data not available"}
                 {quote.navSource ? ` · ${quote.navSource}` : ""}
-                {quote.navStale === true ? " · peringatan: feed NAV basi" : ""}
+                {quote.navStale === true ? " · warning: NAV feed is stale" : ""}
               </dd>
             </div>
             <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-              <dt className="shrink-0 font-medium text-zinc-500 sm:w-44 dark:text-zinc-400">Token di Base</dt>
+              <dt className="shrink-0 font-medium text-zinc-500 sm:w-44 dark:text-zinc-400">Token on Base</dt>
               <dd>
-                {quote.tokenSymbol ?? "data tidak tersedia"}
+                {quote.tokenSymbol ?? "data not available"}
                 {quote.tokenAddress ? (
                   <>
                     {" · "}
@@ -238,34 +238,34 @@ export default function ResearchMode() {
               </dd>
             </div>
             <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-              <dt className="shrink-0 font-medium text-zinc-500 sm:w-44 dark:text-zinc-400">Sumber data</dt>
+              <dt className="shrink-0 font-medium text-zinc-500 sm:w-44 dark:text-zinc-400">Data sources</dt>
               <dd>
                 {quote.allSources && quote.allSources.length > 0
                   ? quote.allSources.join(", ")
-                  : "data tidak tersedia"}
+                  : "data not available"}
               </dd>
             </div>
           </dl>
 
           <div className="border-t border-blue-200 pt-3 text-sm dark:border-blue-900">
-            <h4 className="font-semibold">Penilaian agen</h4>
+            <h4 className="font-semibold">Agent assessment</h4>
             {hasAnyPrice ? (
               <p className="mt-1 text-zinc-700 dark:text-zinc-300">
-                Harga {quote.symbol} saat ini{" "}
-                {formatUsd(quote.navPrice ?? quote.price)} (NAV token / harga saham). Dari harga saja{" "}
-                <strong>tidak bisa dinilai</strong> apakah saham ini overvalued atau undervalued — penilaian itu
-                butuh data valuasi (mis. P/E, pertumbuhan laba) dan perbandingan dengan peers, yang saat ini{" "}
-                <strong>data tidak tersedia</strong> di brief ini. Yang bisa dikatakan: harga di atas adalah
-                mark-to-market terbaru dari sumber yang tercantum.
+                The current price of {quote.symbol} is{" "}
+                {formatUsd(quote.navPrice ?? quote.price)} (token NAV / stock price). From the price alone{" "}
+                <strong>cannot be judged</strong> whether this stock is overvalued or undervalued — that judgement
+                needs valuation data (e.g. P/E, earnings growth) and peer comparisons, which are currently{" "}
+                <strong>data not available</strong> in this brief. What can be said: the price above is
+                the latest mark-to-market from the listed sources.
               </p>
             ) : (
               <p className="mt-1 text-zinc-700 dark:text-zinc-300">
-                Data harga {quote.symbol} tidak tersedia saat ini, jadi agen tidak bisa memberikan penilaian apa
-                pun. Tidak ada angka yang dikarang di brief ini.
+                Price data for {quote.symbol} is not available right now, so the agent cannot give any assessment.
+                No numbers are invented in this brief.
               </p>
             )}
             <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
-              Brief riset ini bukan saran investasi. Paper trading saja — uang virtual.
+              This research brief is not investment advice. Paper trading only — virtual money.
             </p>
           </div>
         </article>

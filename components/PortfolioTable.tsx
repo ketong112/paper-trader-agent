@@ -6,11 +6,11 @@ import { formatSignedPct, formatSignedUsd, formatUsd, type Position } from "./ty
 /**
  * PortfolioTable — paper positions, marked to market.
  *
- * Starts empty. The "Lihat contoh" button shows a clearly-labelled sample
+ * Starts empty. The "View sample" button shows a clearly-labelled sample
  * portfolio so a judge sees the result immediately without typing a mandate.
  * When sample prices can be replaced with live prices from `/api/quote`,
  * they are — and the row is then labelled with its live source instead of
- * "contoh". When the quote API is unavailable the sample numbers stay, and
+ * "sample". When the quote API is unavailable the sample numbers stay, and
  * they stay labelled as examples.
  *
  * No number here is ever presented as a real holding or real money.
@@ -27,7 +27,7 @@ const SAMPLE_POSITIONS: SampleRow[] = [
     qty: 10,
     samplePrice: 180.0,
     price: 180.0,
-    priceSource: "contoh",
+    priceSource: "sample",
     costBasis: 172.5,
     sample: true,
   },
@@ -37,7 +37,7 @@ const SAMPLE_POSITIONS: SampleRow[] = [
     qty: 8,
     samplePrice: 250.0,
     price: 250.0,
-    priceSource: "contoh",
+    priceSource: "sample",
     costBasis: 248.0,
     sample: true,
   },
@@ -47,7 +47,7 @@ const SAMPLE_POSITIONS: SampleRow[] = [
     qty: 5,
     samplePrice: 500.0,
     price: 500.0,
-    priceSource: "contoh",
+    priceSource: "sample",
     costBasis: 505.0,
     sample: true,
   },
@@ -101,8 +101,8 @@ export default function PortfolioTable() {
     setPositions(updated);
     setQuoteNote(
       liveCount > 0
-        ? `${liveCount} dari ${SAMPLE_POSITIONS.length} harga berhasil diambil live. Baris yang masih berlabel "contoh" memakai angka contoh.`
-        : "Harga live tidak tersedia saat ini — semua baris memakai angka contoh yang dilabeli jelas.",
+        ? `${liveCount} of ${SAMPLE_POSITIONS.length} prices fetched live. Rows still labelled "sample" use sample numbers.`
+        : "Live prices are not available right now — all rows use clearly-labelled sample numbers.",
     );
     setRefreshing(false);
   }, []);
@@ -139,11 +139,11 @@ export default function PortfolioTable() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="portfolio-heading" className="text-xl font-semibold">
-            Portofolio paper
+            Paper portfolio
           </h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Posisi paper, dinilai mark-to-market dari Chainlink NAV (mainnet) + Alpaca. Uang virtual — bukan
-            kepemilikan saham nyata.
+            Paper positions, marked to market from Chainlink NAV (mainnet) + Alpaca. Virtual money — not
+            real stock ownership.
           </p>
         </div>
         <button
@@ -152,14 +152,14 @@ export default function PortfolioTable() {
           disabled={refreshing}
           className="rounded-full border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-60 dark:text-blue-300 dark:hover:bg-blue-950"
         >
-          {refreshing ? "Mengambil harga…" : showSample ? "Sembunyikan contoh" : "Lihat contoh"}
+          {refreshing ? "Fetching prices…" : showSample ? "Hide sample" : "View sample"}
         </button>
       </div>
 
       {!showSample && (
         <p className="rounded-lg border border-dashed border-zinc-300 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
-          Belum ada posisi. Kirim mandat di atas dan agen akan mengeksekusi paper trade pertamamu — atau tekan{" "}
-          <strong>“Lihat contoh”</strong> untuk melihat seperti apa tampilannya.
+          No positions yet. Send a mandate above and the agent will execute your first paper trade — or press{" "}
+          <strong>“View sample”</strong> to see what it looks like.
         </p>
       )}
 
@@ -169,10 +169,10 @@ export default function PortfolioTable() {
             <table className="w-full min-w-[560px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase dark:border-zinc-800 dark:text-zinc-400">
-                  <th scope="col" className="py-2 pr-3">Simbol</th>
+                  <th scope="col" className="py-2 pr-3">Symbol</th>
                   <th scope="col" className="py-2 pr-3 text-right">Qty</th>
-                  <th scope="col" className="py-2 pr-3 text-right">Harga mark-to-market</th>
-                  <th scope="col" className="py-2 pr-3 text-right">Nilai</th>
+                  <th scope="col" className="py-2 pr-3 text-right">Mark-to-market price</th>
+                  <th scope="col" className="py-2 pr-3 text-right">Value</th>
                   <th scope="col" className="py-2 text-right">P&amp;L</th>
                 </tr>
               </thead>
@@ -195,18 +195,18 @@ export default function PortfolioTable() {
                         <span className="mt-1 block text-xs">
                           {row.sample ? (
                             <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-200">
-                              contoh
+                              sample
                             </span>
                           ) : (
                             <span className="text-zinc-500 dark:text-zinc-400">
-                              sumber: {row.priceSource ?? "data tidak tersedia"}
+                              source: {row.priceSource ?? "data not available"}
                             </span>
                           )}
                         </span>
                       </td>
                       <td className="py-3 pr-3 text-right tabular-nums">{row.qty}</td>
                       <td className="py-3 pr-3 text-right tabular-nums">
-                        {row.price !== null && row.price !== undefined ? formatUsd(row.price) : "data tidak tersedia"}
+                        {row.price !== null && row.price !== undefined ? formatUsd(row.price) : "data not available"}
                       </td>
                       <td className="py-3 pr-3 text-right font-medium tabular-nums">{formatUsd(value)}</td>
                       <td className={`py-3 text-right tabular-nums ${pnlPositive ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
@@ -220,7 +220,7 @@ export default function PortfolioTable() {
               <tfoot>
                 <tr className="text-sm font-semibold">
                   <td className="py-3 pr-3" colSpan={3}>
-                    Total (contoh)
+                    Total (sample)
                   </td>
                   <td className="py-3 pr-3 text-right tabular-nums">{formatUsd(totals.value)}</td>
                   <td className={`py-3 text-right tabular-nums ${totalPnl >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
@@ -235,10 +235,10 @@ export default function PortfolioTable() {
           <div className="flex flex-col gap-2 text-xs text-zinc-600 dark:text-zinc-400">
             <p>
               <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-200">
-                contoh
+                sample
               </span>{" "}
-              Data contoh — posisi dan harga di atas hanya ilustrasi, bukan portofolio nyata. Harga contoh dipakai
-              hanya bila harga live tidak bisa diambil.
+              Sample data — the positions and prices above are illustrations only, not a real portfolio. Sample prices are used
+              only when live prices cannot be fetched.
             </p>
             {quoteNote && <p role="status">{quoteNote}</p>}
             <button
@@ -247,11 +247,11 @@ export default function PortfolioTable() {
               disabled={refreshing}
               className="w-fit rounded-full border border-zinc-300 px-3 py-1 font-medium hover:border-blue-600 hover:text-blue-700 disabled:opacity-50 dark:border-zinc-700 dark:hover:border-blue-400 dark:hover:text-blue-300"
             >
-              {refreshing ? "Mengambil harga live…" : "Coba ambil harga live"}
+              {refreshing ? "Fetching live prices…" : "Try fetching live prices"}
             </button>
             <p>
-              Harga mark-to-market bersumber dari Chainlink NAV (mainnet) + Alpaca. Nilai bisa berbeda dari harga
-              pasar saham karena multiplier token B20 dan jam perdagangan.
+              Mark-to-market prices come from Chainlink NAV (mainnet) + Alpaca. Values can differ from the stock
+              market price because of the B20 token multiplier and trading hours.
             </p>
           </div>
         </>

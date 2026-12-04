@@ -17,8 +17,8 @@ export default function Home() {
           An agent that researches and paper-trades tokenized stocks for you — with virtual money.
         </p>
         <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-          <strong>Paper trading — uang virtual.</strong> Harga mark-to-market dari Chainlink NAV (mainnet) +
-          Alpaca. Bukan uang nyata, bukan saran investasi, tanpa janji return.
+          <strong>Paper trading — virtual money.</strong> Mark-to-market prices from Chainlink NAV (mainnet) +
+          Alpaca. Not real money, not investment advice, no return promises.
         </p>
       </header>
 
@@ -29,9 +29,9 @@ export default function Home() {
 
       <footer className="flex flex-col gap-2 border-t border-zinc-200 pt-4 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
         <p>
-          Dibangun oleh{" "}
-          <span className="font-medium text-zinc-700 dark:text-zinc-300">ardi ketong</span> untuk{" "}
-          <strong>Base Stocks Maxxing Season</strong> · Paper trading saja — uang virtual.
+          Built by{" "}
+          <span className="font-medium text-zinc-700 dark:text-zinc-300">ardi ketong</span> for{" "}
+          <strong>Base Stocks Maxxing Season</strong> · Paper trading only — virtual money.
         </p>
         <p>
           <a href={REPO_URL} target="_blank" rel="noreferrer" className="text-blue-700 underline dark:text-blue-300">
@@ -39,8 +39,8 @@ export default function Home() {
           </a>
         </p>
         <p className="text-xs">
-          Token saham (B20) di Base: data publik Tokenized Stocks API + Chainlink NAV. Keputusan agen di-anchor
-          onchain di Base Sepolia.
+          Stock tokens (B20) on Base: public Tokenized Stocks API data + Chainlink NAV. Agent decisions are anchored
+          onchain on Base Sepolia.
         </p>
       </footer>
     </main>

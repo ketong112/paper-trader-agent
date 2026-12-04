@@ -1,10 +1,10 @@
 /**
  * lib/agent/mandate.ts — parse a mandate written in everyday language
- * (Bahasa Indonesia) into a structured, safe-by-default trading mandate.
+ * (Indonesian or English) into a structured, safe-by-default trading mandate.
  *
  * Keyword-based parser + safe defaults. NO paid LLM, NO LLM API call of
  * any kind. Rules the parser cannot verify from price data alone
- * (e.g. "jangan sentuh saham yang rugi 2 kuartal beruntun") are kept as
+ * (e.g. "don't touch stocks that lost money 2 quarters in a row") are kept as
  * TEXT avoid-rules: they are displayed and recorded, NOT guaranteed to
  * be executed — the parser says so explicitly in `notes`.
  */
@@ -69,32 +69,32 @@ function findTickers(text: string): FeedSymbol[] {
 }
 
 function parseMaxPct(text: string, notes: string[]): number {
-  // "maks 20%", "maksimal 20 persen", "maks 20% per posisi"
+  // "maks 20%", "maksimal 20 persen", "maks 20% per posisi", "max 20%"
   const m =
-    text.match(/maks(?:imal)?\s*(\d{1,3})\s*(?:%|persen)/) ??
-    text.match(/(\d{1,3})\s*%\s*(?:per|maks)/) ??
+    text.match(/(?:maks(?:imal)?|max(?:imum)?)\s*(\d{1,3})\s*(?:%|persen|percent)/) ??
+    text.match(/(\d{1,3})\s*%\s*(?:per|maks|max)/) ??
     text.match(/(\d{1,3})\s*%/);
   if (!m) {
     notes.push(
-      `Batas per posisi tidak disebut — dipakai default ${DEFAULT_MAX_PCT}% (aman).`,
+      `No per-position limit stated — using the default ${DEFAULT_MAX_PCT}% (safe).`,
     );
     return DEFAULT_MAX_PCT;
   }
   const pct = Math.min(100, Math.max(1, Number(m[1])));
   if (pct !== Number(m[1])) {
-    notes.push(`Batas per posisi ${m[1]}% di luar 1–100, dijepit ke ${pct}%.`);
+    notes.push(`Per-position limit ${m[1]}% is outside 1–100, clamped to ${pct}%.`);
   }
   return pct;
 }
 
 function parseRiskProfile(text: string, notes: string[]): RiskProfile {
-  if (/agresif/.test(text)) return "aggressive";
+  if (/agresif|aggressive/.test(text)) return "aggressive";
   if (/seimbang|moderat|balanced|menengah/.test(text)) return "balanced";
-  if (/konservatif|hati-hati|hati\s+hati|aman|defensif|pelan/.test(text)) {
+  if (/konservatif|conservative|hati-hati|hati\s+hati|aman|defensif|defensive|pelan|cautious/.test(text)) {
     return "conservative";
   }
   notes.push(
-    "Profil risiko tidak disebut — dipakai default konservatif (paling aman).",
+    "No risk profile stated — using the conservative default (safest).",
   );
   return DEFAULT_RISK_PROFILE;
 }
@@ -109,17 +109,17 @@ function parseAllowedSymbols(
   }
   if (/mega[\s-]?cap|big tech|teknologi besar|saham besar/.test(text)) {
     notes.push(
-      "Dibatasi ke mega-cap tech (NVDAc, AAPLc, MSFTc, GOOGLc, METAc, AMZNc, TSLAc).",
+      "Limited to mega-cap tech (NVDAc, AAPLc, MSFTc, GOOGLc, METAc, AMZNc, TSLAc).",
     );
     return { allowed: [...MEGA_CAP_TECH], mentioned: [] };
   }
-  if (/hanya/.test(text)) {
+  if (/hanya|only/.test(text)) {
     notes.push(
-      "Kata 'hanya' dipakai tapi tidak ada simbol yang dikenali — dipakai default 14 simbol ber-feed Chainlink NAV.",
+      "The word 'only' was used but no symbol was recognised — using the default 14 symbols with a Chainlink NAV feed.",
     );
   } else {
     notes.push(
-      "Tidak ada batasan simbol — dipakai default 14 simbol yang punya Chainlink NAV feed.",
+      "No symbol restriction — using the default 14 symbols with a Chainlink NAV feed.",
     );
   }
   return { allowed: [...FEED_SYMBOLS], mentioned: [] };
@@ -133,19 +133,19 @@ function parseAvoidRules(text: string, notes: string[]): string[] {
     .filter(Boolean);
   const rules: string[] = [];
   for (const clause of clauses) {
-    if (/^(jangan|hindari|hindarkan|tidak mau|jangan sentuh|skip|lewati)\b/i.test(clause)) {
+    if (/^(jangan|hindari|hindarkan|tidak mau|jangan sentuh|skip|lewati|don't|do not|never|avoid)\b/i.test(clause)) {
       rules.push(clause);
     }
   }
   // Also catch "jangan ..." after "dan" inside a clause.
-  const extra = text.match(/jangan[^,;.!?\n]+/gi) ?? [];
+  const extra = text.match(/(?:jangan|don't|do not)[^,;.!?\n]+/gi) ?? [];
   for (const e of extra) {
     const t = e.trim();
     if (t && !rules.includes(t)) rules.push(t);
   }
   if (rules.length > 0) {
     notes.push(
-      "Aturan 'jangan ...' dicatat sebagai teks dan ditampilkan — TIDAK dijamin dieksekusi, karena membutuhkannya data fundamental/berita yang tidak selalu tersedia. Yang bisa dieksekusi: larangan simbol yang disebut namanya.",
+      "A 'don't ...' rule is recorded as text and shown — it is NOT guaranteed to be executed, because it needs fundamental/news data that is not always available. What can be executed: bans on symbols named by name.",
     );
   }
   return rules;
@@ -168,7 +168,7 @@ export function parseMandate(raw: string): ParsedMandate {
   }
   if (excludedSymbols.length > 0) {
     notes.push(
-      `Simbol dikecualikan dari aturan larangan: ${excludedSymbols.join(", ")}.`,
+      `Symbols excluded by the ban rules: ${excludedSymbols.join(", ")}.`,
     );
   }
 

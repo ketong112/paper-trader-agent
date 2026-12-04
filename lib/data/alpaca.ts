@@ -41,15 +41,15 @@ export function alpacaStatus(): AlpacaStatus {
     return {
       available: false,
       reason:
-        "Alpaca paper API key belum dikonfigurasi (ALPACA_KEY_ID / ALPACA_SECRET_KEY kosong). Paper trading + quote Alpaca tidak tersedia; agen memakai Chainlink NAV saja.",
+        "Alpaca paper API key is not configured (ALPACA_KEY_ID / ALPACA_SECRET_KEY are empty). Alpaca paper trading + quotes are unavailable; the agent uses Chainlink NAV only.",
     };
   }
-  return { available: true, reason: "Alpaca paper API key terkonfigurasi." };
+  return { available: true, reason: "Alpaca paper API key is configured." };
 }
 
 function headers(): Record<string, string> {
   const keys = getKeys();
-  if (!keys) throw new Error("Alpaca key belum dikonfigurasi");
+  if (!keys) throw new Error("Alpaca key is not configured");
   return {
     "APCA-API-KEY-ID": keys.keyId,
     "APCA-API-SECRET-KEY": keys.secret,
@@ -107,7 +107,7 @@ export async function getAlpacaAccount(): Promise<AlpacaAccountResult> {
   } catch (e) {
     return {
       available: false,
-      reason: `Alpaca account gagal dibaca: ${e instanceof Error ? e.message : String(e)}`,
+      reason: `Failed to read Alpaca account: ${e instanceof Error ? e.message : String(e)}`,
     };
   }
 }
@@ -154,7 +154,7 @@ export async function getAlpacaPositions(): Promise<AlpacaPositionsResult> {
   } catch (e) {
     return {
       available: false,
-      reason: `Alpaca positions gagal dibaca: ${e instanceof Error ? e.message : String(e)}`,
+      reason: `Failed to read Alpaca positions: ${e instanceof Error ? e.message : String(e)}`,
     };
   }
 }
@@ -191,7 +191,7 @@ export async function getAlpacaQuote(
       return {
         available: false,
         price: null,
-        reason: `Alpaca tidak mengembalikan quote untuk ${underlyingSymbol}.`,
+        reason: `Alpaca did not return a quote for ${underlyingSymbol}.`,
         source: ALPACA_SOURCE,
       };
     }
@@ -200,7 +200,7 @@ export async function getAlpacaQuote(
     return {
       available: false,
       price: null,
-      reason: `Alpaca quote gagal: ${e instanceof Error ? e.message : String(e)}`,
+      reason: `Alpaca quote failed: ${e instanceof Error ? e.message : String(e)}`,
       source: ALPACA_SOURCE,
     };
   }
@@ -226,7 +226,7 @@ export async function placePaperOrder(args: {
   const status = alpacaStatus();
   if (!status.available) return { available: false, reason: status.reason };
   if (!Number.isFinite(args.qty) || args.qty <= 0) {
-    return { available: false, reason: `qty tidak valid: ${args.qty}` };
+    return { available: false, reason: `invalid qty: ${args.qty}` };
   }
   try {
     const res = await fetch(`${PAPER_BASE}/v2/orders`, {
@@ -258,7 +258,7 @@ export async function placePaperOrder(args: {
   } catch (e) {
     return {
       available: false,
-      reason: `Alpaca order gagal: ${e instanceof Error ? e.message : String(e)}`,
+      reason: `Alpaca order failed: ${e instanceof Error ? e.message : String(e)}`,
     };
   }
 }

@@ -3,7 +3,7 @@ import { parseMandate } from "@/lib/agent/mandate";
 
 /**
  * POST /api/mandate
- * Body: { "mandate": "konservatif, maks 20% per posisi, hanya mega-cap tech" }
+ * Body: { "mandate": "conservative, max 20% per position, only mega-cap tech" }
  * Returns the parsed mandate structure. No LLM involved — keyword parser
  * with safe defaults (see lib/agent/mandate.ts).
  */
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     body = await req.json();
   } catch {
     return NextResponse.json(
-      { error: "Body harus JSON yang valid: { \"mandate\": \"...\" }" },
+      { error: "Body must be valid JSON: { \"mandate\": \"...\" }" },
       { status: 400 },
     );
   }
@@ -21,10 +21,10 @@ export async function POST(req: Request) {
   if (typeof mandate !== "string" || mandate.trim().length === 0) {
     return NextResponse.json(
       {
-        error: "Field \"mandate\" (string, tidak kosong) wajib diisi.",
+        error: "Field \"mandate\" (non-empty string) is required.",
         example: {
           mandate:
-            "konservatif, maks 20% per posisi, hanya mega-cap tech, jangan sentuh saham yang rugi 2 kuartal beruntun",
+            "conservative, max 20% per position, only mega-cap tech, don't touch stocks that lost money 2 quarters in a row",
         },
       },
       { status: 400 },

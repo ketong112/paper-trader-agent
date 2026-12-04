@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Paper Trader Agent — Agen Paper Trading Saham Ter-tokenisasi di Base",
+  title: "Paper Trader Agent — Paper Trading Tokenized Stocks on Base",
   description:
-    "Agen yang meriset dan memperdagangkan saham ter-tokenisasi di Base untukmu — dengan uang virtual. Paper trading, mark-to-market via Chainlink NAV (mainnet) + Alpaca. Dibangun untuk Base Stocks Maxxing Season.",
+    "An agent that researches and paper-trades tokenized stocks on Base for you — with virtual money. Paper trading, mark-to-market via Chainlink NAV (mainnet) + Alpaca. Built for Base Stocks Maxxing Season.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

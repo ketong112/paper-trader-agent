@@ -4,7 +4,7 @@
  * These describe what the UI expects from the API routes
  * (`/api/mandate`, `/api/decide`, `/api/quote`). The API worker owns the
  * server side; the UI reads responses defensively — any missing field is
- * rendered as "data tidak tersedia" instead of invented.
+ * rendered as "data not available" instead of invented.
  *
  * Everything marked `sample: true` is clearly-labelled example data shown
  * so a judge can see the product without typing a mandate first. Sample
@@ -93,7 +93,7 @@ export const KNOWN_TICKERS = [
 
 export function formatUsd(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
-    return "data tidak tersedia";
+    return "data not available";
   }
   return value.toLocaleString("en-US", {
     style: "currency",

@@ -86,7 +86,7 @@ function buyQty(
     return {
       qty: 1,
       cappedNote:
-        "Ukuran 1 saham (virtual) karena nilai portofolio tidak diketahui — Alpaca paper belum terhubung.",
+        "Size of 1 share (virtual) because the portfolio value is unknown — Alpaca paper is not connected.",
     };
   }
   const targetValue = (maxPct / 100) * portfolioValueUsd;
@@ -100,7 +100,7 @@ export function decideOne(input: EngineInput, quote: CombinedQuote): Decision {
   const { mandate, positions, portfolioValueUsd, lastLoggedNav } = input;
   const symbol = quote.symbol;
   const ts = new Date().toISOString();
-  const sources = quote.sources.length > 0 ? quote.sources : ["(tidak ada sumber harga)"];
+  const sources = quote.sources.length > 0 ? quote.sources : ["(no price sources)"];
   const base = {
     symbol,
     price: quote.price,
@@ -116,7 +116,7 @@ export function decideOne(input: EngineInput, quote: CombinedQuote): Decision {
       action: "HOLD",
       qty: 0,
       confidence: 0.9,
-      reason: `HOLD ${symbol}: tidak ada harga yang bisa dipakai — Chainlink NAV tidak terbaca dan Alpaca/Finnhub tidak tersedia. Tidak ada keputusan tanpa harga.`,
+      reason: `HOLD ${symbol}: no usable price — Chainlink NAV is unreadable and Alpaca/Finnhub are unavailable. No decision without a price.`,
     };
   }
 
@@ -127,7 +127,7 @@ export function decideOne(input: EngineInput, quote: CombinedQuote): Decision {
       action: "HOLD",
       qty: 0,
       confidence: 0.9,
-      reason: `HOLD ${symbol}: NAV Chainlink ${fmtUsd(quote.nav.price)} sudah berumur ${Math.round(quote.nav.ageSeconds / 60)} menit (terakhir update ${quote.nav.updatedAt}) — melewati batas staleness ${Math.round(NAV_STALE_AFTER_SECONDS / 3600)} jam. Harga usang tidak dipakai untuk keputusan.`,
+      reason: `HOLD ${symbol}: Chainlink NAV ${fmtUsd(quote.nav.price)} is ${Math.round(quote.nav.ageSeconds / 60)} minutes old (last updated ${quote.nav.updatedAt}) — past the ${Math.round(NAV_STALE_AFTER_SECONDS / 3600)}h staleness limit. Stale prices are not used for decisions.`,
     };
   }
 
@@ -147,7 +147,7 @@ export function decideOne(input: EngineInput, quote: CombinedQuote): Decision {
       action: "SELL",
       qty,
       confidence: 0.95,
-      reason: `SELL ${qty} saham ${symbol} (virtual): posisi ${fmtUsd(currentValue)} melebihi batas mandat ${mandate.maxPctPerPosition}% dari portofolio ${fmtUsd(portfolioValueUsd)} = ${fmtUsd(maxAllowed)}. Kelebihan ${fmtUsd(excess)} dijual. Harga ${fmtUsd(quote.price)} (${quote.primarySource}).`,
+      reason: `SELL ${qty} shares of ${symbol} (virtual): position ${fmtUsd(currentValue)} exceeds the mandate limit of ${mandate.maxPctPerPosition}% of the portfolio ${fmtUsd(portfolioValueUsd)} = ${fmtUsd(maxAllowed)}. The excess ${fmtUsd(excess)} is sold. Price ${fmtUsd(quote.price)} (${quote.primarySource}).`,
     };
   }
 
@@ -161,7 +161,7 @@ export function decideOne(input: EngineInput, quote: CombinedQuote): Decision {
         action: "SELL",
         qty: pos.qty,
         confidence: 0.95,
-        reason: `SELL ${pos.qty} saham ${symbol} (virtual): harga ${fmtUsd(quote.price)} turun ${fmtPct(Math.abs(lossPct))} dari harga beli rata-rata ${fmtUsd(pos.avgEntryPrice)} — melewati batas rugi profil ${mandate.riskProfile} (${limit}%). Harga dari ${quote.primarySource}.`,
+        reason: `SELL ${pos.qty} shares of ${symbol} (virtual): price ${fmtUsd(quote.price)} is down ${fmtPct(Math.abs(lossPct))} from the average buy price ${fmtUsd(pos.avgEntryPrice)} — past the ${mandate.riskProfile} profile loss limit (${limit}%). Price from ${quote.primarySource}.`,
       };
     }
   }
@@ -189,7 +189,7 @@ export function decideOne(input: EngineInput, quote: CombinedQuote): Decision {
           action: "HOLD",
           qty: 0,
           confidence: 0.8,
-          reason: `HOLD ${symbol}: harga underlying ${fmtUsd(underlying)} (${underlyingSource}) ${fmtPct(discountPct)} di bawah NAV Chainlink ${fmtUsd(quote.nav.price)} — sinyal beli ada, tapi posisi sudah mencapai batas mandat ${mandate.maxPctPerPosition}% (${fmtUsd(currentValue)}).`,
+          reason: `HOLD ${symbol}: underlying price ${fmtUsd(underlying)} (${underlyingSource}) is ${fmtPct(discountPct)} below Chainlink NAV ${fmtUsd(quote.nav.price)} — a buy signal exists, but the position already reached the mandate limit of ${mandate.maxPctPerPosition}% (${fmtUsd(currentValue)}).`,
         };
       }
       return {
@@ -197,7 +197,7 @@ export function decideOne(input: EngineInput, quote: CombinedQuote): Decision {
         action: "BUY",
         qty,
         confidence: Math.min(0.9, 0.5 + discountPct / 10),
-        reason: `BUY ${qty} saham ${symbol} (virtual): harga underlying ${fmtUsd(underlying)} (${underlyingSource}) ${fmtPct(discountPct)} di bawah NAV Chainlink ${fmtUsd(quote.nav.price)} — token murah vs nilai aset bersihnya, melewati ambang beli profil ${mandate.riskProfile} (${threshold}%). Posisi saat ini ${fmtUsd(currentValue)}, batas mandat ${mandate.maxPctPerPosition}%${portfolioValueUsd != null ? ` dari ${fmtUsd(portfolioValueUsd)}` : ""}. ${cappedNote}`.trim(),
+        reason: `BUY ${qty} shares of ${symbol} (virtual): underlying price ${fmtUsd(underlying)} (${underlyingSource}) is ${fmtPct(discountPct)} below Chainlink NAV ${fmtUsd(quote.nav.price)} — the token is cheap vs its net asset value, past the ${mandate.riskProfile} profile buy threshold (${threshold}%). Current position ${fmtUsd(currentValue)}, mandate limit ${mandate.maxPctPerPosition}%${portfolioValueUsd != null ? ` of ${fmtUsd(portfolioValueUsd)}` : ""}. ${cappedNote}`.trim(),
       };
     }
   }
@@ -220,7 +220,7 @@ export function decideOne(input: EngineInput, quote: CombinedQuote): Decision {
           action: "HOLD",
           qty: 0,
           confidence: 0.8,
-          reason: `HOLD ${symbol}: NAV ${fmtUsd(quote.nav.price)} turun ${fmtPct(dipPct)} dari NAV terakhir yang tercatat ${fmtUsd(lastNav)} — sinyal beli ada, tapi posisi sudah mencapai batas mandat ${mandate.maxPctPerPosition}%.`,
+          reason: `HOLD ${symbol}: NAV ${fmtUsd(quote.nav.price)} is down ${fmtPct(dipPct)} from the last logged NAV ${fmtUsd(lastNav)} — a buy signal exists, but the position already reached the mandate limit of ${mandate.maxPctPerPosition}%.`,
         };
       }
       return {
@@ -228,7 +228,7 @@ export function decideOne(input: EngineInput, quote: CombinedQuote): Decision {
         action: "BUY",
         qty,
         confidence: Math.min(0.85, 0.5 + dipPct / 10),
-        reason: `BUY ${qty} saham ${symbol} (virtual): NAV Chainlink ${fmtUsd(quote.nav.price)} turun ${fmtPct(dipPct)} dari NAV terakhir yang tercatat di jurnal (${fmtUsd(lastNav)}) — melewati ambang beli-dip profil ${mandate.riskProfile} (${threshold}%). Posisi saat ini ${fmtUsd(currentValue)}, batas mandat ${mandate.maxPctPerPosition}%. ${cappedNote}`.trim(),
+        reason: `BUY ${qty} shares of ${symbol} (virtual): Chainlink NAV ${fmtUsd(quote.nav.price)} is down ${fmtPct(dipPct)} from the last NAV logged in the journal (${fmtUsd(lastNav)}) — past the ${mandate.riskProfile} profile buy-the-dip threshold (${threshold}%). Current position ${fmtUsd(currentValue)}, mandate limit ${mandate.maxPctPerPosition}%. ${cappedNote}`.trim(),
       };
     }
   }
@@ -236,22 +236,22 @@ export function decideOne(input: EngineInput, quote: CombinedQuote): Decision {
   // 6. No signal -> HOLD, with the honest numbers.
   const navPart =
     quote.nav != null
-      ? `NAV Chainlink ${fmtUsd(quote.nav.price)} (update ${quote.nav.updatedAt})`
-      : "NAV Chainlink tidak tersedia";
+      ? `Chainlink NAV ${fmtUsd(quote.nav.price)} (updated ${quote.nav.updatedAt})`
+      : "Chainlink NAV not available";
   const underlyingPart =
     underlying != null
-      ? `, harga underlying ${fmtUsd(underlying)} (${underlyingSource})`
-      : ", harga underlying tidak tersedia (Alpaca/Finnhub belum terhubung)";
+      ? `, underlying price ${fmtUsd(underlying)} (${underlyingSource})`
+      : ", underlying price not available (Alpaca/Finnhub not connected)";
   const positionPart =
     pos != null
-      ? ` Posisi saat ini ${pos.qty} saham (${fmtUsd(currentValue)}), batas mandat ${mandate.maxPctPerPosition}%${maxAllowed != null ? ` = ${fmtUsd(maxAllowed)}` : ""}.`
-      : " Belum ada posisi.";
+      ? ` Current position ${pos.qty} shares (${fmtUsd(currentValue)}), mandate limit ${mandate.maxPctPerPosition}%${maxAllowed != null ? ` = ${fmtUsd(maxAllowed)}` : ""}.`
+      : " No position yet.";
   return {
     ...base,
     action: "HOLD",
     qty: 0,
     confidence: 0.85,
-    reason: `HOLD ${symbol}: tidak ada sinyal beli/jual. ${navPart}${underlyingPart}.${positionPart} Mandat ${mandate.riskProfile}: jangan churn tanpa alasan.`,
+    reason: `HOLD ${symbol}: no buy/sell signal. ${navPart}${underlyingPart}.${positionPart} ${mandate.riskProfile} mandate: don't churn without a reason.`,
   };
 }
 

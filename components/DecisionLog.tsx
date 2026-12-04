@@ -23,11 +23,11 @@ const SAMPLE_DECISIONS: Decision[] = [
     symbol: "NVDAc",
     qty: 10,
     price: 172.5,
-    priceSource: "contoh — Chainlink NAV (mainnet) saat keputusan dibuat",
+    priceSource: "sample — Chainlink NAV (mainnet) at decision time",
     reason:
-      "Mandat konservatif: NVDA mega-cap tech, harga turun 3,2% dari penutupan kemarin tapi tren 30 hari masih naik. Posisi 10 lembar = 18% portofolio, masih di bawah batas 20% per posisi.",
+      "Conservative mandate: NVDA mega-cap tech, price down 3.2% from yesterday's close but the 30-day trend is still up. A 10-share position = 18% of the portfolio, still under the 20% per-position limit.",
     sources: ["Alpaca quote", "Chainlink NAV NVDAc", "Tokenized Stocks API"],
-    result: "Harga contoh saat ini $180,00 (+4,3% sejak keputusan).",
+    result: "Sample price now $180.00 (+4.3% since the decision).",
     anchorTx: null,
     sample: true,
   },
@@ -38,11 +38,11 @@ const SAMPLE_DECISIONS: Decision[] = [
     symbol: "AAPLc",
     qty: 8,
     price: 248.0,
-    priceSource: "contoh — Alpaca quote saat keputusan dibuat",
+    priceSource: "sample — Alpaca quote at decision time",
     reason:
-      "Tidak ada katalis baru; harga bergerak datar dalam 2% seminggu terakhir. Mandat konservatif: tahan, jangan tambah posisi sebelum earnings.",
+      "No new catalyst; the price moved flat within 2% over the last week. Conservative mandate: hold, don't add to the position before earnings.",
     sources: ["Alpaca quote", "Finnhub news"],
-    result: "Harga contoh saat ini $250,00 (+0,8% sejak keputusan).",
+    result: "Sample price now $250.00 (+0.8% since the decision).",
     anchorTx: null,
     sample: true,
   },
@@ -53,11 +53,11 @@ const SAMPLE_DECISIONS: Decision[] = [
     symbol: "MSFTc",
     qty: 5,
     price: 505.0,
-    priceSource: "contoh — Chainlink NAV (mainnet) saat keputusan dibuat",
+    priceSource: "sample — Chainlink NAV (mainnet) at decision time",
     reason:
-      "Harga naik 5,1% dari harga beli dan menyentuh target jual mandat satu-saham. Jual 5 lembar untuk mengunci keuntungan paper; sisa posisi tetap dipegang.",
+      "Price rose 5.1% above the buy price and hit the one-stock mandate's sell target. Sold 5 shares to lock in the paper profit; the rest of the position is still held.",
     sources: ["Chainlink NAV MSFTc", "Alpaca quote"],
-    result: "Dijual di harga contoh $505,00. Keputusan ini contoh — bukan penjualan nyata.",
+    result: "Sold at the sample price of $505.00. This decision is a sample — not a real sale.",
     anchorTx: null,
     sample: true,
   },
@@ -66,7 +66,7 @@ const SAMPLE_DECISIONS: Decision[] = [
 function formatTimestamp(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("id-ID", {
+  return d.toLocaleString("en-US", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -137,7 +137,7 @@ function normalizeDecisions(data: unknown): Decision[] | null {
         qty: typeof item.qty === "number" ? item.qty : null,
         price,
         priceSource,
-        reason: typeof item.reason === "string" ? item.reason : "data tidak tersedia",
+        reason: typeof item.reason === "string" ? item.reason : "data not available",
         sources,
         anchorTx: typeof item.anchorTx === "string" ? item.anchorTx : null,
       } satisfies Decision;
@@ -187,19 +187,19 @@ export default function DecisionLog() {
     >
       <div>
         <h2 id="decision-log-heading" className="text-xl font-semibold">
-          Jurnal keputusan
+          Decision journal
         </h2>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Setiap keputusan agen: harga saat keputusan dibuat, alasan, dan sumber. Keputusan di-anchor onchain di
-          Base Sepolia (hash batch harian).
+          Every agent decision: the price when the decision was made, the reason, and the sources. Decisions are anchored onchain on
+          Base Sepolia (daily batch hash).
         </p>
         {usingSample && !loading && (
           <p className="mt-2 text-xs">
             <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-200">
-              contoh
+              sample
             </span>{" "}
             <span className="text-zinc-600 dark:text-zinc-400">
-              Menampilkan keputusan contoh — API jurnal belum mengembalikan data. Bukan keputusan nyata.
+              Showing sample decisions — the journal API has not returned data yet. Not real decisions.
             </span>
           </p>
         )}
@@ -207,13 +207,13 @@ export default function DecisionLog() {
 
       {loading && (
         <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
-          Memuat jurnal keputusan…
+          Loading the decision journal…
         </p>
       )}
 
       {!loading && decisions.length === 0 && (
         <p className="rounded-lg border border-dashed border-zinc-300 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
-          Belum ada keputusan. Kirim mandat di atas — keputusan pertama agen akan tercatat di sini.
+          No decisions yet. Send a mandate above — the agent's first decision will be recorded here.
         </p>
       )}
 
@@ -249,36 +249,36 @@ export default function DecisionLog() {
                     {d.sample && (
                       <p className="text-xs">
                         <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-200">
-                          contoh
+                          sample
                         </span>{" "}
                         <span className="text-zinc-600 dark:text-zinc-400">
-                          Keputusan contoh — harga dan alasan di bawah ini ilustrasi, bukan keputusan nyata.
+                          Sample decision — the price and reason below are illustrations, not a real decision.
                         </span>
                       </p>
                     )}
                     <dl className="flex flex-col gap-2">
                       <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
                         <dt className="shrink-0 font-medium text-zinc-500 sm:w-40 dark:text-zinc-400">
-                          Harga saat keputusan
+                          Price at decision time
                         </dt>
                         <dd>
-                          {typeof d.price === "number" ? formatUsd(d.price) : "data tidak tersedia"}
+                          {typeof d.price === "number" ? formatUsd(d.price) : "data not available"}
                           {d.priceSource ? ` · ${d.priceSource}` : ""}
                         </dd>
                       </div>
                       <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                        <dt className="shrink-0 font-medium text-zinc-500 sm:w-40 dark:text-zinc-400">Alasan</dt>
+                        <dt className="shrink-0 font-medium text-zinc-500 sm:w-40 dark:text-zinc-400">Reason</dt>
                         <dd>{d.reason}</dd>
                       </div>
                       <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                        <dt className="shrink-0 font-medium text-zinc-500 sm:w-40 dark:text-zinc-400">Sumber</dt>
+                        <dt className="shrink-0 font-medium text-zinc-500 sm:w-40 dark:text-zinc-400">Sources</dt>
                         <dd>
-                          {d.sources && d.sources.length > 0 ? d.sources.join(", ") : "data tidak tersedia"}
+                          {d.sources && d.sources.length > 0 ? d.sources.join(", ") : "data not available"}
                         </dd>
                       </div>
                       {d.result && (
                         <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                          <dt className="shrink-0 font-medium text-zinc-500 sm:w-40 dark:text-zinc-400">Hasil</dt>
+                          <dt className="shrink-0 font-medium text-zinc-500 sm:w-40 dark:text-zinc-400">Outcome</dt>
                           <dd>{d.result}</dd>
                         </div>
                       )}
@@ -297,7 +297,7 @@ export default function DecisionLog() {
                               {d.anchorTx} ↗
                             </a>
                           ) : (
-                            "Belum di-anchor (anchor batch harian Base Sepolia)."
+                            "Not anchored yet (daily Base Sepolia anchor batch)."
                           )}
                         </dd>
                       </div>
