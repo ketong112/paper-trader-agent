@@ -11,8 +11,11 @@ Agent logic.
   vs Chainlink NAV or a dip vs the last logged NAV; SELL when overweight
   vs the mandate or past the profile loss limit; HOLD otherwise. Every
   reason quotes real numbers + sources.
-- `log.ts` — decision-log store (`data/decisions.json`, git-ignored,
-  daily batches in the anchor-script format) + `batchHash()` =
+- `log.ts` — decision-log store (locally `data/decisions.json`,
+  git-ignored; on Vercel the OS temp dir, ephemeral per function
+  instance — a failed write never fails a decision, it returns
+  `persisted: false` with the in-memory batch hash instead) + daily
+  batches in the anchor-script format + `batchHash()` =
   keccak256 of canonical JSON, byte-compatible with
   `hashDecisionLog()` in `~/workspace/base-stocks/onchain/lib.mjs`.
 

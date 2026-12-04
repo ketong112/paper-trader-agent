@@ -10,8 +10,10 @@ import { decideAll, type EnginePosition } from "@/lib/agent/engine";
 import {
   appendDecisions,
   batchHash,
+  buildBatch,
   exportBatch,
   getLastLoggedPrices,
+  LOG_FILE,
   readLogFile,
   todayWib,
 } from "@/lib/agent/log";
@@ -64,7 +66,7 @@ export async function GET(req: Request) {
     decisionsToday: todayBatch ? todayBatch.decisions.length : 0,
     batchHash: todayBatch ? batchHash(todayBatch) : null,
     dates,
-    file: "data/decisions.json",
+    file: LOG_FILE,
     message:
       decisions.length === 0
         ? "No decisions recorded yet. Send a mandate via POST /api/decide — the agent's first decision will be recorded here."
@@ -81,7 +83,12 @@ export async function GET(req: Request) {
  *    when configured) for the mandate's allowed symbols.
  * 3. Run the deterministic engine (positions from Alpaca paper when
  *    available, otherwise empty — stated in the response).
- * 4. Append every decision to the local decision log (data/decisions.json).
+ * 4. Append every decision to the decision log (locally
+ *    `data/decisions.json`; on Vercel `os.tmpdir()/paper-trader-agent/
+ *    decisions.json`, ephemeral per function instance). A failed write
+ *    never fails the request: the decisions + batch hash are still
+ *    returned from the in-memory batch, with `logged.persisted: false`
+ *    and a note saying so.
  * 5. Return the decisions + log batch hash (ready for onchain anchoring).
  *
  * Missing API keys never cause a 500: Alpaca/Finnhub are reported as
@@ -212,7 +219,26 @@ export async function POST(req: Request) {
     lastLoggedNav,
   });
 
-  const logged = await appendDecisions(decisions, mandateRaw);
+  // appendDecisions guards its own writes, so this should not throw —
+  // but a decision must never 500. If it ever does, fall back to the
+  // in-memory batch hash.
+  let logged: Awaited<ReturnType<typeof appendDecisions>>;
+  try {
+    logged = await appendDecisions(decisions, mandateRaw);
+  } catch (e) {
+    console.error(
+      "[decide] appendDecisions failed:",
+      e instanceof Error ? e.message : String(e),
+    );
+    const fallbackBatch = buildBatch(decisions, mandateRaw);
+    logged = {
+      date: todayWib(),
+      countToday: fallbackBatch.decisions.length,
+      hash: batchHash(fallbackBatch),
+      persisted: false,
+      file: LOG_FILE,
+    };
+  }
 
   return NextResponse.json({
     mandate: parsed,
@@ -224,10 +250,14 @@ export async function POST(req: Request) {
       note: positionsNote,
     },
     logged: {
-      date: todayWib(),
+      date: logged.date,
       decisionsToday: logged.countToday,
       batchHash: logged.hash,
-      file: "data/decisions.json",
+      file: logged.file,
+      persisted: logged.persisted,
+      persistenceNote: logged.persisted
+        ? undefined
+        : "Decision log could not be written (read-only filesystem on this host?) — these decisions are returned in this response only and were NOT persisted.",
     },
     symbolsRequested: symbols,
     supportedSymbols: [...FEED_SYMBOLS],

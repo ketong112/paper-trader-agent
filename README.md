@@ -49,6 +49,22 @@ See `.env.example`:
 
 Never commit real keys. `.env.local` is git-ignored.
 
+## Decision log
+
+Every decision from `POST /api/decide` is appended to a JSON log in daily
+batches, and the response includes the batch hash (keccak256 of canonical
+JSON — byte-compatible with `hashDecisionLog()` in
+`~/workspace/base-stocks/onchain/lib.mjs`, ready for onchain anchoring).
+
+- Locally: `data/decisions.json` (git-ignored).
+- On Vercel: serverless functions run on a read-only filesystem except
+  `/tmp`, so the log goes to the OS temp directory
+  (`paper-trader-agent/decisions.json` under it). That file is ephemeral —
+  it lives only as long as the function instance does, so the journal may
+  look empty after a cold start. Decisions are still returned in the API
+  response either way: a failed write never fails the request — the
+  response carries `logged.persisted: false` and a note instead.
+
 ## Project structure
 
 ```

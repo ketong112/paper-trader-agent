@@ -8,11 +8,19 @@
  * `exportBatch(date)` output can be fed straight to the anchor script
  * (~/workspace/base-stocks/onchain/anchor.mjs).
  *
+ * On Vercel the serverless filesystem is READ-ONLY except /tmp, so the
+ * log moves to `os.tmpdir()/paper-trader-agent/decisions.json` there.
+ * That file is ephemeral (one function instance; cold starts and other
+ * instances may not see it). A failed write never fails a decision:
+ * `appendDecisions()` returns the in-memory batch hash with
+ * `persisted: false` instead of throwing.
+ *
  * `batchHash()` is keccak256 of the canonical JSON of a batch — byte-for-
  * byte compatible with `hashDecisionLog()` in onchain/lib.mjs:
  * canonical JSON = sorted keys recursively, no whitespace.
  */
 import { promises as fs } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { keccak256, toHex } from "viem";
 import type { Decision } from "./engine";
@@ -24,7 +32,19 @@ export const ANCHOR_CHAIN = "Base Sepolia (anchor target)";
 export const DISCLAIMER =
   "Paper trading — virtual money. Not investment advice. Mark-to-market prices from Chainlink NAV (mainnet) + Alpaca.";
 
-export const LOG_FILE = path.join(process.cwd(), "data", "decisions.json");
+/**
+ * Where the decision log lives.
+ *
+ * Locally: `data/decisions.json` next to the repo (git-ignored).
+ * On Vercel (`VERCEL` is set): serverless functions run on a read-only
+ * filesystem except /tmp, so the log goes to
+ * `os.tmpdir()/paper-trader-agent/decisions.json` instead — ephemeral
+ * per function instance (see the header comment).
+ */
+export const LOG_IS_EPHEMERAL = Boolean(process.env.VERCEL);
+export const LOG_FILE = LOG_IS_EPHEMERAL
+  ? path.join(os.tmpdir(), "paper-trader-agent", "decisions.json")
+  : path.join(process.cwd(), "data", "decisions.json");
 
 export interface LoggedDecision {
   action: Decision["action"];
@@ -115,34 +135,65 @@ export function toLoggedDecision(d: Decision): LoggedDecision {
   };
 }
 
-/**
- * Append decisions to today's batch (WIB date). Creates data/ if needed.
- * Returns the batch date, today's decision count, and the batch hash
- * (ready for onchain anchoring).
- */
-export async function appendDecisions(
+/** Build a batch (in memory) from fresh decisions. Pure — no I/O. */
+export function buildBatch(
   decisions: Decision[],
   mandateRaw: string,
-): Promise<{ date: string; countToday: number; hash: string }> {
-  const date = todayWib();
-  const log = await readLogFile();
-  const batch: DecisionBatch = log.batches[date] ?? {
+  date: string = todayWib(),
+): DecisionBatch {
+  return {
     agent: AGENT_NAME,
     agentId: null,
     batchDate: date,
     chain: ANCHOR_CHAIN,
-    decisions: [],
+    decisions: decisions.map(toLoggedDecision),
     disclaimer: DISCLAIMER,
     mandate: mandateRaw,
     version: LOG_VERSION,
   };
+}
+
+/**
+ * Append decisions to today's batch (WIB date). Creates the log directory
+ * if needed.
+ *
+ * Returns the batch date, today's decision count, and the batch hash
+ * (ready for onchain anchoring) — plus whether the log was actually
+ * written to disk. A failed write NEVER throws: the hash is computed
+ * from the in-memory batch and returned with `persisted: false`, so a
+ * decision request always succeeds even on a read-only filesystem.
+ */
+export async function appendDecisions(
+  decisions: Decision[],
+  mandateRaw: string,
+): Promise<{
+  date: string;
+  countToday: number;
+  hash: string;
+  persisted: boolean;
+  file: string;
+}> {
+  const date = todayWib();
+  const log = await readLogFile();
+  const batch: DecisionBatch =
+    log.batches[date] ?? buildBatch([], mandateRaw, date);
   // Keep the first mandate of the day as the batch mandate; later mandates
   // are still visible in each decision's reason.
   batch.decisions.push(...decisions.map(toLoggedDecision));
   log.batches[date] = batch;
-  await fs.mkdir(path.dirname(LOG_FILE), { recursive: true });
-  await fs.writeFile(LOG_FILE, JSON.stringify(log, null, 2), "utf8");
-  return { date, countToday: batch.decisions.length, hash: batchHash(batch) };
+  const hash = batchHash(batch);
+  let persisted = false;
+  try {
+    await fs.mkdir(path.dirname(LOG_FILE), { recursive: true });
+    await fs.writeFile(LOG_FILE, JSON.stringify(log, null, 2), "utf8");
+    persisted = true;
+  } catch (e) {
+    console.error(
+      `[log] could not persist decision log to ${LOG_FILE}:`,
+      e instanceof Error ? e.message : String(e),
+    );
+  }
+  return { date, countToday: batch.decisions.length, hash, persisted, file: LOG_FILE };
 }
 
 /** Batch for a date in the sample/anchor format, or null if none exists. */
